@@ -4,7 +4,7 @@ set -eu
 # Dice Roll is the only runtime build: C and Rust both consume the generated
 # configuration. No fixed extension IDs or legacy dispatch tables.
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-export DICE_EXTENSION_DIRS="$ROOT/dice-extension"
+export DICE_MODULE_DIRS="$ROOT/dice-extension"
 export DICE_ROLL_CONFIG="$ROOT/dice-extension/roll/craps.dice"
 export DICE_ROLL_IMPORT_PATHS="dice=$ROOT/dice-extension/roll"
 export DICE_MODULES="dirent;fcntl;ioctl;mman_ext;poll;pthread_detach;pthread_key;pthread_once;socket;stat;stdio;time;uio;unistd;syscall"

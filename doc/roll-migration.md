@@ -20,7 +20,7 @@ git submodule update --init --recursive
 ```
 
 The script sets `DICE_ROLL_CONFIG`, `DICE_ROLL_IMPORT_PATHS`,
-`DICE_EXTENSION_DIRS` and `DICE_MODULES` and builds the configured C/Rust
+`DICE_MODULE_DIRS` and `DICE_MODULES` and builds the configured C/Rust
 runtime. To inspect the generated event IDs and dispatch routes, run
 `dice-roll --query` or `dice-roll --graph` on the manifest.
 
