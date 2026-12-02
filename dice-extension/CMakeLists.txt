@@ -71,24 +71,23 @@ if(DICE_TESTS)
   check_symbol_exists(ualarm "unistd.h" HAVE_UALARM)
 
   set(
-    MORE_EVENTS_TEST_SIGNATURES
+    CRAPS_TEST_SIGNATURES
     "${CMAKE_CURRENT_LIST_DIR}/test/interpose/interposed_.h.in")
 
   set(
-    MORE_EVENTS_TEST_INCLUDE_DIR
+    CRAPS_TEST_INCLUDE_DIR
     "${CMAKE_CURRENT_LIST_DIR}/include")
 
   # Small wrapper around Dice's generic test generator.
   #
-  # The old more-events CMake linked libcrypt to every interpose test on
-  # non-Apple systems and suppressed deprecation warnings for every generated
-  # test. Preserve that behavior here.
-  function(more_events_add_interpose_test MODULE HEADER)
+  # Link libcrypt on non-Apple systems and suppress deprecation warnings
+  # for the generated interposition tests.
+  function(craps_add_interpose_test MODULE HEADER)
     set(EXTRA_ARGS
         MAPPINGS
-          "${MORE_EVENTS_TEST_SIGNATURES}"
+          "${CRAPS_TEST_SIGNATURES}"
         INCLUDE_DIRECTORIES
-          "${MORE_EVENTS_TEST_INCLUDE_DIR}"
+          "${CRAPS_TEST_INCLUDE_DIR}"
         COMPILE_OPTIONS
           -Wno-deprecated-declarations)
 
@@ -118,7 +117,7 @@ if(DICE_TESTS)
   # --------------------------------------------------------------------------
 
   if(NOT APPLE)
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       random
       "<dice/events/random.h>"
       getrandom)
@@ -132,7 +131,7 @@ if(DICE_TESTS)
   if(NOT (
       CMAKE_C_COMPILER_ID STREQUAL "GNU"
       AND CMAKE_BUILD_TYPE STREQUAL "Release"))
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       poll
       "<dice/events/poll.h>"
       poll)
@@ -156,7 +155,7 @@ if(DICE_TESTS)
       list(APPEND EPOLL_FUNCTIONS epoll_pwait2)
     endif()
 
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       epoll
       "<dice/events/epoll.h>"
       ${EPOLL_FUNCTIONS})
@@ -168,7 +167,7 @@ if(DICE_TESTS)
   # --------------------------------------------------------------------------
 
   if(NOT APPLE)
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       eventfd
       "<dice/events/eventfd.h>"
       eventfd)
@@ -194,7 +193,7 @@ if(DICE_TESTS)
       list(APPEND FCNTL_FUNCTIONS open)
     endif()
 
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       fcntl
       "<dice/events/fcntl.h>"
       ${FCNTL_FUNCTIONS})
@@ -229,7 +228,7 @@ if(DICE_TESTS)
     list(APPEND SOCKET_FUNCTIONS accept4)
   endif()
 
-  more_events_add_interpose_test(
+  craps_add_interpose_test(
     socket
     "<dice/events/socket.h>"
     ${SOCKET_FUNCTIONS})
@@ -295,7 +294,7 @@ if(DICE_TESTS)
       list(APPEND TIME_FUNCTIONS getdate_r)
     endif()
 
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       time
       "<dice/events/time.h>"
       ${TIME_FUNCTIONS})
@@ -307,7 +306,7 @@ if(DICE_TESTS)
   # --------------------------------------------------------------------------
 
   if(NOT APPLE AND NOT BSD)
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       uio
       "<dice/events/uio.h>"
       readv
@@ -443,7 +442,7 @@ if(DICE_TESTS)
       list(APPEND UNISTD_FUNCTIONS ualarm)
     endif()
 
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       unistd
       "<dice/events/unistd.h>"
       ${UNISTD_FUNCTIONS})
