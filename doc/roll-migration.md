@@ -8,9 +8,9 @@ and dispatch routes automatically. The generated C header is also the source
 of truth for Rust bindgen.
 
 `dice-extension/include/dice/events/*.h` contain **no numeric EVENT_ defines**.
-The extension registers `dice-*.o` module catalogs. Dice exposes them as
-independent `dice-roll-<module>` object targets sharing the generated
-`dice-roll-core` interface. Rust selects the targets to compile and archives
+The extension explicitly registers each interceptor implementation with
+`dice_add_interpose_module()`. Dice creates independent `dice-roll-<module>`
+object targets sharing the generated `dice-roll-core` interface. Rust selects the targets to compile and archives
 only their object files together with the core.
 Legacy Dice build paths and `DICE_MAX_TYPES` are unsupported in Craps.
 

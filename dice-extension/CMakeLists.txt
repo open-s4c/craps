@@ -1,5 +1,4 @@
-# Craps contributes Roll module catalogs only. Dice exposes independent
-# dice-roll-<module> object targets sharing the generated core interface.
+# Register external interceptor implementations for Dice Roll only.
 # No legacy preload libraries or dispatch tables are built from this extension.
 
 if(NOT DICE_ROLL_CONFIG)
@@ -10,36 +9,28 @@ endif()
 set(EVENTS_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}/include")
 set(EVENTS_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}/src/mod")
 
-function(craps_roll_module MODULE)
-  set(sources "${EVENTS_MODULE_DIR}/${MODULE}.c")
-  if(MODULE STREQUAL "syscall")
-    list(APPEND sources "${EVENTS_MODULE_DIR}/syscall.S")
-  endif()
-
-  # The catalog is intentionally excluded from ALL. Its SOURCES, SOURCE_DIR
-  # and INCLUDE_DIRECTORIES are consumed by add_dice_mods(), which compiles
-  # those sources against a generated Roll interface.
-  add_library(dice-${MODULE}.o OBJECT EXCLUDE_FROM_ALL ${sources})
-  target_include_directories(
-    dice-${MODULE}.o PRIVATE "${EVENTS_INCLUDE_DIR}")
-  set_target_properties(dice-${MODULE}.o PROPERTIES
-                        DICE_MODULE_OPTIONS "")
-endfunction()
-
-foreach(module
+set(MODULES
     dirent fcntl ioctl mman_ext poll pthread_detach pthread_key pthread_once
     socket stat stdio time uio unistd)
-  craps_roll_module(${module})
-endforeach()
-
 if(NOT APPLE)
-  craps_roll_module(eventfd)
-  craps_roll_module(random)
+  list(APPEND MODULES eventfd random)
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  list(APPEND MODULES epoll)
 endif()
 
+foreach(module IN LISTS MODULES)
+  dice_add_interpose_module(
+    ${module}
+    SOURCES "${EVENTS_MODULE_DIR}/${module}.c"
+    INCLUDE_DIRECTORIES "${EVENTS_INCLUDE_DIR}")
+endforeach()
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  craps_roll_module(epoll)
-  craps_roll_module(syscall)
+  dice_add_interpose_module(
+    syscall
+    SOURCES "${EVENTS_MODULE_DIR}/syscall.c" "${EVENTS_MODULE_DIR}/syscall.S"
+    INCLUDE_DIRECTORIES "${EVENTS_INCLUDE_DIR}")
 endif()
 
 
