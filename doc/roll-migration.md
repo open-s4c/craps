@@ -29,6 +29,17 @@ must use binaries built from the **same** Roll configuration, and pre-migration
 traces are not assumed to be compatible. Never compare or hard-code event IDs;
 use generated event constants and `DiceEvent::ID`.
 
+The extension registers interposition tests with Dice's shared
+`dice_add_interpose_test()` helper, passing its Roll configuration,
+signature mappings and function lists. Dice owns the shared C test template
+and creates each module's isolated Roll runtime. There is no Craps-specific
+test generator. For a build configured with `DICE_TESTS=ON`, run:
+
+```sh
+cmake --build build-roll-tests --target dice-roll-interpose-tests
+ctest --test-dir build-roll-tests --output-on-failure -R '^roll-interpose-'
+```
+
 **Before merging:** run the Roll `--check` validator, build the complete
 extension (including `syscall.S`), execute the interposer tests, run the Rust
 tests and validate a Servo record/replay cycle. The migration remains a draft

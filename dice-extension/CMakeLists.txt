@@ -44,9 +44,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 
-# Generated interposition behavior tests stay enabled for Roll builds.
-include("${CMAKE_CURRENT_LIST_DIR}/cmake/RollInterposeTests.cmake")
-
 # ------------------------------------------------------------------------------
 # Tests
 # ------------------------------------------------------------------------------
@@ -103,8 +100,13 @@ if(DICE_TESTS)
           crypt)
     endif()
 
-    craps_roll_add_interpose_test(
+    if(DICE_ROLL_IMPORT_PATHS)
+      list(APPEND EXTRA_ARGS IMPORT_PATHS ${DICE_ROLL_IMPORT_PATHS})
+    endif()
+
+    dice_add_interpose_test(
       ${MODULE}
+      CONFIG "${DICE_ROLL_CONFIG}"
       HEADER "${HEADER}"
       FUNCTIONS ${ARGN}
       ${EXTRA_ARGS})
