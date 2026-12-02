@@ -1,7 +1,6 @@
-# Craps contributes Roll module catalogs only.  Dice Roll compiles each
-# source into the configured dice-roll-runtime object target with the generated
-# header and module slot.  No legacy preload libraries or dispatch tables are
-# built from this extension.
+# Craps contributes Roll module catalogs only. Dice exposes independent
+# dice-roll-<module> object targets sharing the generated core interface.
+# No legacy preload libraries or dispatch tables are built from this extension.
 
 if(NOT DICE_ROLL_CONFIG)
   message(FATAL_ERROR
@@ -19,7 +18,7 @@ function(craps_roll_module MODULE)
 
   # The catalog is intentionally excluded from ALL. Its SOURCES, SOURCE_DIR
   # and INCLUDE_DIRECTORIES are consumed by add_dice_mods(), which compiles
-  # those sources into a single generated runtime.
+  # those sources against a generated Roll interface.
   add_library(dice-${MODULE}.o OBJECT EXCLUDE_FROM_ALL ${sources})
   target_include_directories(
     dice-${MODULE}.o PRIVATE "${EVENTS_INCLUDE_DIR}")
