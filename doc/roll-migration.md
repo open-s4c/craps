@@ -1,8 +1,9 @@
 # Dice Roll is the only Craps runtime
 
 Craps' C extension defines **event structures**, not numeric event IDs.
-`dice-extension/roll/craps.dice` imports the built-in Dice modules and all
-Craps module descriptions; the individual `.dice` files declare publications
+`dice-extension/roll/craps.dice` imports Dice's `self` module and all Craps
+module descriptions. Other built-in Dice modules are selected by the consuming
+application, using additional imports. The individual `.dice` files declare publications
 and initialization subscriptions. Dice Roll assigns the event IDs, module slots
 and dispatch routes automatically. The generated C header is also the source
 of truth for Rust bindgen.
@@ -23,8 +24,20 @@ git submodule update --init --recursive
 
 The script sets `DICE_ROLL_CONFIG`, `DICE_ROLL_IMPORT_PATHS`,
 `DICE_MODULE_DIRS` and `DICE_MODULES` and builds the configured C/Rust
-runtime. To inspect the generated event IDs and dispatch routes, run
-`dice-roll --query` or `dice-roll --graph` on the manifest.
+runtime. It supplies `malloc;pthread_create` through `DICE_ROLL_IMPORTS`
+to match its default Cargo features. Additional caller-provided imports
+and module selections are appended to the defaults. For example:
+
+```sh
+DICE_ROLL_IMPORTS=mman DICE_MODULES=mman ./build.sh
+```
+
+A consumer such as Slice can use its own allocator instead, by including
+`craps.dice` or using it as a base configuration and supplying the required
+extra imports and matching module implementations. No generated wrapper
+configuration is required. To inspect the generated event IDs and dispatch routes, run
+`dice-roll --query` or `dice-roll --graph` on the manifest with the same
+search paths and `--import` options as the runtime build.
 
 **Trace compatibility:** this changes the numeric event IDs. Record and replay
 must use binaries built from the **same** Roll configuration, and pre-migration

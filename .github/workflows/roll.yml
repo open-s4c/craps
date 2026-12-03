@@ -38,9 +38,10 @@ jobs:
             -DDICE_TESTS=ON -DDICE_BENCHMARKS=OFF -DDICE_LTO=OFF \
             "-DDICE_MODULE_DIRS=$PWD/dice-extension" \
             "-DDICE_ROLL_CONFIG=$PWD/dice-extension/roll/craps.dice" \
+            "-DDICE_ROLL_IMPORTS=malloc;pthread_create" \
             "-DDICE_ROLL_IMPORT_PATHS=dice=$PWD/dice-extension/roll"
       - name: Build individual Roll targets
-        run: cmake --build /tmp/craps-roll-tests --target dice-roll-core dice-roll-self dice-roll-random dice-roll-syscall -j 2
+        run: cmake --build /tmp/craps-roll-tests --target dice-roll-core dice-roll-self dice-roll-malloc dice-roll-pthread_create dice-roll-random dice-roll-syscall -j 2
       - name: Compile Roll interposition tests
         run: cmake --build /tmp/craps-roll-tests --target dice-roll-interpose-tests -j 2
       - name: Build the configured recorder/replayer
