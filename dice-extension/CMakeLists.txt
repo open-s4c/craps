@@ -1,86 +1,38 @@
-set(EVENTS_INCLUDE_DIR
-    "${CMAKE_CURRENT_LIST_DIR}/include")
+# Register external interceptor implementations for Dice Roll only.
+# No legacy preload libraries or dispatch tables are built from this extension.
 
-set(EVENTS_MODULE_DIR
-    "${CMAKE_CURRENT_LIST_DIR}/src/mod")
-
-
-# more-events changed DICE_MAX_TYPES from 128 to 280.
-#
-# We deliberately do not force that from here because dice.h has already
-# been configured by the time this directory is entered. The caller needs
-# to configure Dice with -DDICE_MAX_TYPES=280.
-if(DICE_MAX_TYPES LESS 280)
-  message(
-    FATAL_ERROR
-    "The modules require DICE_MAX_TYPES >= 280. "
-    "Configure Dice with -DDICE_MAX_TYPES=280.")
+if(NOT DICE_ROLL_CONFIG)
+  message(FATAL_ERROR
+          "Craps interceptors require DICE_ROLL_CONFIG (Dice Roll only)")
 endif()
 
+set(EVENTS_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}/include")
+set(EVENTS_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}/src/mod")
 
-function(add_event_module MODULE)
-  dice_add_interpose_module(
-    ${MODULE}
-    SOURCES
-      "${EVENTS_MODULE_DIR}/${MODULE}.c"
-    INCLUDE_DIRECTORIES
-      "${EVENTS_INCLUDE_DIR}")
-endfunction()
-
-
-add_event_module(dirent)
-add_event_module(fcntl)
-add_event_module(ioctl)
-add_event_module(mman_ext)
-add_event_module(poll)
-add_event_module(pthread_detach)
-add_event_module(pthread_key)
-add_event_module(pthread_once)
-add_event_module(socket)
-add_event_module(stat)
-add_event_module(stdio)
-add_event_module(time)
-add_event_module(uio)
-add_event_module(unistd)
-
-
-# more-events excluded these two on Apple.
+set(MODULES
+    dirent fcntl ioctl mman_ext poll pthread_detach pthread_key pthread_once
+    socket stat stdio time uio unistd)
 if(NOT APPLE)
-  add_event_module(eventfd)
-  add_event_module(random)
+  list(APPEND MODULES eventfd random)
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  list(APPEND MODULES epoll)
 endif()
 
+foreach(module IN LISTS MODULES)
+  dice_add_interpose_module(
+    ${module}
+    SOURCES "${EVENTS_MODULE_DIR}/${module}.c"
+    INCLUDE_DIRECTORIES "${EVENTS_INCLUDE_DIR}")
+endforeach()
 
-# more-events excluded epoll on Apple/BSD.
-if(NOT APPLE AND NOT BSD)
-  add_event_module(epoll)
-endif()
-
-
-# syscall is special: syscall.c is only the before/after support code.
-# syscall.S contains the actual interposed syscall() symbol.
-#
-# syscall.S itself explicitly supports Linux x86_64/aarch64 only.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   dice_add_interpose_module(
     syscall
-    SOURCES
-      "${EVENTS_MODULE_DIR}/syscall.c"
-      "${EVENTS_MODULE_DIR}/syscall.S"
-    INCLUDE_DIRECTORIES
-      "${EVENTS_INCLUDE_DIR}"
-    COMPILE_OPTIONS
-      -fPIC)
+    SOURCES "${EVENTS_MODULE_DIR}/syscall.c" "${EVENTS_MODULE_DIR}/syscall.S"
+    INCLUDE_DIRECTORIES "${EVENTS_INCLUDE_DIR}")
 endif()
 
-
-# Install the externally owned event headers into the same include hierarchy
-# as Dice's built-in event headers.
-install(
-  DIRECTORY
-    "${EVENTS_INCLUDE_DIR}/dice"
-  DESTINATION
-    include)
 
 # ------------------------------------------------------------------------------
 # Tests
@@ -109,24 +61,23 @@ if(DICE_TESTS)
   check_symbol_exists(ualarm "unistd.h" HAVE_UALARM)
 
   set(
-    MORE_EVENTS_TEST_SIGNATURES
+    CRAPS_TEST_SIGNATURES
     "${CMAKE_CURRENT_LIST_DIR}/test/interpose/interposed_.h.in")
 
   set(
-    MORE_EVENTS_TEST_INCLUDE_DIR
+    CRAPS_TEST_INCLUDE_DIR
     "${CMAKE_CURRENT_LIST_DIR}/include")
 
   # Small wrapper around Dice's generic test generator.
   #
-  # The old more-events CMake linked libcrypt to every interpose test on
-  # non-Apple systems and suppressed deprecation warnings for every generated
-  # test. Preserve that behavior here.
-  function(more_events_add_interpose_test MODULE HEADER)
+  # Link libcrypt on non-Apple systems and suppress deprecation warnings
+  # for the generated interposition tests.
+  function(craps_add_interpose_test MODULE HEADER)
     set(EXTRA_ARGS
         MAPPINGS
-          "${MORE_EVENTS_TEST_SIGNATURES}"
+          "${CRAPS_TEST_SIGNATURES}"
         INCLUDE_DIRECTORIES
-          "${MORE_EVENTS_TEST_INCLUDE_DIR}"
+          "${CRAPS_TEST_INCLUDE_DIR}"
         COMPILE_OPTIONS
           -Wno-deprecated-declarations)
 
@@ -138,8 +89,13 @@ if(DICE_TESTS)
           crypt)
     endif()
 
+    if(DICE_ROLL_IMPORT_PATHS)
+      list(APPEND EXTRA_ARGS IMPORT_PATHS ${DICE_ROLL_IMPORT_PATHS})
+    endif()
+
     dice_add_interpose_test(
       ${MODULE}
+      CONFIG "${DICE_ROLL_CONFIG}"
       HEADER "${HEADER}"
       FUNCTIONS ${ARGN}
       ${EXTRA_ARGS})
@@ -151,7 +107,7 @@ if(DICE_TESTS)
   # --------------------------------------------------------------------------
 
   if(NOT APPLE)
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       random
       "<dice/events/random.h>"
       getrandom)
@@ -165,7 +121,7 @@ if(DICE_TESTS)
   if(NOT (
       CMAKE_C_COMPILER_ID STREQUAL "GNU"
       AND CMAKE_BUILD_TYPE STREQUAL "Release"))
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       poll
       "<dice/events/poll.h>"
       poll)
@@ -189,7 +145,7 @@ if(DICE_TESTS)
       list(APPEND EPOLL_FUNCTIONS epoll_pwait2)
     endif()
 
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       epoll
       "<dice/events/epoll.h>"
       ${EPOLL_FUNCTIONS})
@@ -201,7 +157,7 @@ if(DICE_TESTS)
   # --------------------------------------------------------------------------
 
   if(NOT APPLE)
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       eventfd
       "<dice/events/eventfd.h>"
       eventfd)
@@ -227,7 +183,7 @@ if(DICE_TESTS)
       list(APPEND FCNTL_FUNCTIONS open)
     endif()
 
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       fcntl
       "<dice/events/fcntl.h>"
       ${FCNTL_FUNCTIONS})
@@ -262,7 +218,7 @@ if(DICE_TESTS)
     list(APPEND SOCKET_FUNCTIONS accept4)
   endif()
 
-  more_events_add_interpose_test(
+  craps_add_interpose_test(
     socket
     "<dice/events/socket.h>"
     ${SOCKET_FUNCTIONS})
@@ -328,7 +284,7 @@ if(DICE_TESTS)
       list(APPEND TIME_FUNCTIONS getdate_r)
     endif()
 
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       time
       "<dice/events/time.h>"
       ${TIME_FUNCTIONS})
@@ -340,7 +296,7 @@ if(DICE_TESTS)
   # --------------------------------------------------------------------------
 
   if(NOT APPLE AND NOT BSD)
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       uio
       "<dice/events/uio.h>"
       readv
@@ -476,7 +432,7 @@ if(DICE_TESTS)
       list(APPEND UNISTD_FUNCTIONS ualarm)
     endif()
 
-    more_events_add_interpose_test(
+    craps_add_interpose_test(
       unistd
       "<dice/events/unistd.h>"
       ${UNISTD_FUNCTIONS})

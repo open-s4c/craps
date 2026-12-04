@@ -1,0 +1,62 @@
+name: Build Craps with Dice Roll
+
+on:
+  pull_request:
+  push:
+    branches:
+      - roll-integration
+
+jobs:
+  roll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install native build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang libclang-dev pkg-config
+      - name: Check C publications match Dice Roll declarations
+        run: python3 dice-extension/test/verify_roll.py
+      - name: Check Roll module configuration
+        run: |
+          cmake -S dice-rs/dice -B /tmp/dice-roll-check \
+            -DDICE_TESTS=OFF -DDICE_BENCHMARKS=OFF -DDICE_LTO=OFF
+          cmake --build /tmp/dice-roll-check --target dice-cli -j 2
+          /tmp/dice-roll-check/src/cli/dice-roll \
+            -I "dice=$PWD/dice-extension/roll" \
+            --check dice-extension/roll/craps.dice
+          /tmp/dice-roll-check/src/cli/dice-roll \
+            -I "dice=$PWD/dice-extension/roll" \
+            --query dice-extension/roll/craps.dice > /tmp/roll-query.txt
+          test "$(grep -c '^event EVENT_' /tmp/roll-query.txt)" -gt 100
+      - name: Configure Roll interposition tests
+        run: |
+          cmake -S dice-rs/dice -B /tmp/craps-roll-tests \
+            -DDICE_TESTS=ON -DDICE_BENCHMARKS=OFF -DDICE_LTO=OFF \
+            "-DDICE_MODULE_DIRS=$PWD/dice-extension" \
+            "-DDICE_ROLL_CONFIG=$PWD/dice-extension/roll/craps.dice" \
+            "-DDICE_ROLL_IMPORTS=malloc;pthread_create" \
+            "-DDICE_ROLL_IMPORT_PATHS=dice=$PWD/dice-extension/roll"
+      - name: Build individual Roll targets
+        run: cmake --build /tmp/craps-roll-tests --target dice-roll-core dice-roll-self dice-roll-malloc dice-roll-pthread_create dice-roll-random dice-roll-syscall -j 2
+      - name: Compile Roll interposition tests
+        run: cmake --build /tmp/craps-roll-tests --target dice-roll-interpose-tests -j 2
+      - name: Build the configured recorder/replayer
+        run: |
+          for binding in dynamic static; do
+            DICE_RS_BINDING="$binding" ./build.sh
+            nm --defined-only libcraps_recorder.so > /tmp/craps-symbols
+            if [ "$binding" = static ]; then
+              grep -E ' [Tt] dice_slot_4_5_[0-9]+
+      - name: Run Roll interposition tests
+        if: ${{ !cancelled() }}
+        run: ctest --test-dir /tmp/craps-roll-tests --output-on-failure -R '^roll-interpose-'
+ /tmp/craps-symbols
+            fi
+          done
+      - name: Run Roll interposition tests
+        if: ${{ !cancelled() }}
+        run: ctest --test-dir /tmp/craps-roll-tests --output-on-failure -R '^roll-interpose-'

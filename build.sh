@@ -1,4 +1,31 @@
 #!/bin/sh
-DICE_MEMPOOL_SIZE=100000000 CRAPS_PRIORITY=9000 cargo build --release --features "log-debug dice dice-pthread_create dice-self dice-poll dice-malloc dice-random"
-rm -f libcraps_recorder.so && gcc -O3 -shared -o libcraps_recorder.so -Wl,--whole-archive target/release/libcraps_recorder.a -Wl,--no-whole-archive
-rm -f libcraps_replayer.so && gcc -O3 -shared -o libcraps_replayer.so -Wl,--whole-archive target/release/libcraps_replayer.a -Wl,--no-whole-archive
+set -eu
+
+# Dice Roll is the only runtime build: C and Rust both consume the generated
+# configuration. No fixed extension IDs or legacy dispatch tables.
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+export DICE_MODULE_DIRS="$ROOT/dice-extension"
+export DICE_ROLL_CONFIG="$ROOT/dice-extension/roll/craps-runtime.dice"
+export DICE_ROLL_IMPORT_PATHS="dice=$ROOT/dice-extension/roll"
+# The standalone build enables dice-malloc and dice-pthread_create.
+# Keep those defaults and append any caller-supplied imports.
+export DICE_ROLL_IMPORTS="malloc;pthread_create${DICE_ROLL_IMPORTS:+;$DICE_ROLL_IMPORTS}"
+extra_modules=${DICE_MODULES:-}
+export DICE_MODULES="dirent;fcntl;ioctl;mman_ext;poll;pthread_detach;pthread_key;pthread_once;socket;stat;stdio;time;uio;unistd;syscall"
+if [ "$(uname -s)" = Linux ]; then
+    DICE_MODULES="$DICE_MODULES;eventfd;random;epoll"
+fi
+DICE_MODULES="$DICE_MODULES${extra_modules:+;$extra_modules}"
+export DICE_MODULES
+export DICE_MEMPOOL_SIZE="${DICE_MEMPOOL_SIZE:-100000000}"
+export DICE_RS_BINDING="${DICE_RS_BINDING:-dynamic}"
+
+cargo build --release --features "log-debug dice dice-pthread_create dice-self dice-malloc"
+# The workspace currently defines one Craps static library (libcraps.a).
+# Runtime mode selects record or replay; keep the old .so names as aliases.
+for output in libcraps_recorder.so libcraps_replayer.so; do
+    rm -f "$output"
+    gcc -O3 -shared -o "$output" \
+        -Wl,--whole-archive target/release/libcraps.a -Wl,--no-whole-archive \
+        -ldl -lpthread -lm
+done

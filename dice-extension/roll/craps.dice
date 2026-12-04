@@ -1,0 +1,27 @@
+; Reusable Craps configuration. Dice Roll derives event and slot IDs.
+; The self module forwards interception events to the capture chains used
+; by Craps. Applications supply their additional Dice module declarations
+; through their own configuration or DICE_ROLL_IMPORTS.
+(import (dice self))
+
+; Import external interceptor manifests. Each declares its own published
+; events and init subscription. The numeric IDs are assigned by Dice Roll.
+; Callbacks stay enabled so Rust subscribers can register dynamically.
+(import (dice dirent))
+(import (dice epoll))
+(import (dice eventfd))
+(import (dice fcntl))
+(import (dice ioctl))
+(import (dice mman_ext))
+(import (dice poll))
+(import (dice pthread_detach))
+(import (dice pthread_key))
+(import (dice pthread_once))
+(import (dice random))
+(import (dice socket))
+(import (dice stat))
+(import (dice stdio))
+(import (dice syscall))
+(import (dice time))
+(import (dice uio))
+(import (dice unistd))

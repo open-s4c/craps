@@ -12,8 +12,8 @@ use crate::{
 
 macro_rules! subscribe {
     ($chain:expr, |$e:ident: Option<&mut $t:ty>, $m:ident| $body:block) => {
-        crate::subscribe!(
-            $chain,
+        dice_rs::subscribe!(
+            $chain, slot CRAPS_RECORD,
             (*RUNTIME_MODE == Record),
             |$e: Option<&mut $t>, $m| $body
         );
@@ -22,8 +22,8 @@ macro_rules! subscribe {
 
 macro_rules! subscribe_init {
     ($chain:expr, |$e:ident: Option<&mut $t:ty>, $m:ident| $body:block) => {
-        crate::subscribe_init!(
-            $chain,
+        dice_rs::subscribe!(
+            $chain, slot CRAPS_RECORD_INIT,
             (*RUNTIME_MODE == Record),
             |$e: Option<&mut $t>, $m| $body
         );
