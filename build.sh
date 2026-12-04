@@ -5,7 +5,7 @@ set -eu
 # configuration. No fixed extension IDs or legacy dispatch tables.
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export DICE_MODULE_DIRS="$ROOT/dice-extension"
-export DICE_ROLL_CONFIG="$ROOT/dice-extension/roll/craps.dice"
+export DICE_ROLL_CONFIG="$ROOT/dice-extension/roll/craps-runtime.dice"
 export DICE_ROLL_IMPORT_PATHS="dice=$ROOT/dice-extension/roll"
 # The standalone build enables dice-malloc and dice-pthread_create.
 # Keep those defaults and append any caller-supplied imports.
@@ -18,8 +18,7 @@ fi
 DICE_MODULES="$DICE_MODULES${extra_modules:+;$extra_modules}"
 export DICE_MODULES
 export DICE_MEMPOOL_SIZE="${DICE_MEMPOOL_SIZE:-100000000}"
-export CRAPS_PRIORITY="${CRAPS_PRIORITY:-9000}"
-export CRAPS_INIT_PRIORITY="${CRAPS_INIT_PRIORITY:-8999}"
+export DICE_RS_BINDING="${DICE_RS_BINDING:-dynamic}"
 
 cargo build --release --features "log-debug dice dice-pthread_create dice-self dice-malloc"
 # The workspace currently defines one Craps static library (libcraps.a).

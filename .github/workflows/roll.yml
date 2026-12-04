@@ -45,7 +45,18 @@ jobs:
       - name: Compile Roll interposition tests
         run: cmake --build /tmp/craps-roll-tests --target dice-roll-interpose-tests -j 2
       - name: Build the configured recorder/replayer
-        run: ./build.sh
+        run: |
+          for binding in dynamic static; do
+            DICE_RS_BINDING="$binding" ./build.sh
+            nm --defined-only libcraps_recorder.so > /tmp/craps-symbols
+            if [ "$binding" = static ]; then
+              grep -E ' [Tt] dice_slot_4_5_[0-9]+
+      - name: Run Roll interposition tests
+        if: ${{ !cancelled() }}
+        run: ctest --test-dir /tmp/craps-roll-tests --output-on-failure -R '^roll-interpose-'
+ /tmp/craps-symbols
+            fi
+          done
       - name: Run Roll interposition tests
         if: ${{ !cancelled() }}
         run: ctest --test-dir /tmp/craps-roll-tests --output-on-failure -R '^roll-interpose-'
