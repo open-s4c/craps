@@ -2,31 +2,7 @@ mod record;
 mod recorder;
 mod replayer;
 
-use dice_rs::subscribe as dice_subscribe;
 use lazy_static::lazy_static;
-
-macro_rules! env_i32_consts {
-    ($($name:ident),* $(,)?) => {
-        $(
-            pub(crate) const $name: i32 = match i32::from_str_radix(
-                env!(stringify!($name), concat!(stringify!($name), " must be set")),
-                10,
-            ) {
-                Ok(val) => val,
-                Err(_) => panic!(concat!(
-                    "Failed to parse ",
-                    stringify!($name),
-                    " as i32"
-                )),
-            };
-        )*
-    };
-}
-
-env_i32_consts!(
-    CRAPS_PRIORITY,
-    CRAPS_INIT_PRIORITY,
-);
 
 #[derive(PartialEq)]
 enum RuntimeMode {
@@ -44,19 +20,23 @@ lazy_static! {
     };
 }
 
-#[macro_export]
-macro_rules! subscribe {
-    ($chain:expr, $cond:expr, |$e:ident: Option<&mut $t:ty>, $m:ident| $body:block) => {
-        $crate::dice_subscribe!($chain, $crate::CRAPS_PRIORITY, $cond, |$e: Option<&mut $t>, $m| $body);
+// Runtime mode selection belongs to Craps, not the subscription framework.
+macro_rules! subscribe_mode {
+    ($chain:expr, $slot:ident, $mode:ident, |$e:ident: Option<&mut $t:ty>, $m:ident| $body:block) => {
+        dice_rs::subscribe!(
+            $chain, slot $slot,
+            |$e: Option<&mut $t>, $m| {
+                if *$crate::RUNTIME_MODE == $crate::RuntimeMode::$mode {
+                    $body
+                } else {
+                    dice_rs::DiceResult::Ok
+                }
+            }
+        );
     };
 }
 
-#[macro_export]
-macro_rules! subscribe_init {
-    ($chain:expr, $cond:expr, |$e:ident: Option<&mut $t:ty>, $m:ident| $body:block) => {
-        $crate::dice_subscribe!($chain, $crate::CRAPS_INIT_PRIORITY, $cond, |$e: Option<&mut $t>, $m| $body);
-    };
-}
+pub(crate) use subscribe_mode;
 
 pub fn use_craps() {
 }
