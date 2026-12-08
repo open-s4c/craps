@@ -11,6 +11,10 @@ Both modes include record and replay in the same binary. Craps's private
 both binding modes. In dynamic mode, both sets of handlers are registered;
 inactive handlers return `DiceResult::Ok` without executing their bodies.
 
+The standalone script selects `serde-json` by default; set
+`CRAPS_SERIALIZATION=abomonation` to use the other backend. Embedded builds
+still select their own serialization feature through Cargo.
+
 Embedders must include both configurations and declare their ordering. For
 example, a Slice slot that must follow ordinary Craps handlers and precede its
 initialization handlers can use:

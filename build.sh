@@ -20,7 +20,13 @@ export DICE_MODULES
 export DICE_MEMPOOL_SIZE="${DICE_MEMPOOL_SIZE:-100000000}"
 export DICE_RS_BINDING="${DICE_RS_BINDING:-dynamic}"
 
-cargo build --release --features "log-debug dice dice-pthread_create dice-self dice-malloc"
+# Standalone Craps requires exactly one serialization backend.
+serialization=${CRAPS_SERIALIZATION:-serde-json}
+case "$serialization" in
+    serde-json|abomonation) ;;
+    *) echo "CRAPS_SERIALIZATION must be serde-json or abomonation" >&2; exit 1 ;;
+esac
+cargo build --release --features "log-debug dice dice-pthread_create dice-self dice-malloc $serialization"
 # The workspace currently defines one Craps static library (libcraps.a).
 # Runtime mode selects record or replay; keep the old .so names as aliases.
 for output in libcraps_recorder.so libcraps_replayer.so; do
