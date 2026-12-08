@@ -50,11 +50,7 @@ jobs:
             DICE_RS_BINDING="$binding" ./build.sh
             nm --defined-only libcraps_recorder.so > /tmp/craps-symbols
             if [ "$binding" = static ]; then
-              grep -E ' [Tt] dice_slot_4_5_[0-9]+
-      - name: Run Roll interposition tests
-        if: ${{ !cancelled() }}
-        run: ctest --test-dir /tmp/craps-roll-tests --output-on-failure -R '^roll-interpose-'
- /tmp/craps-symbols
+              grep -E ' [Tt] dice_slot_4_5_[0-9]+$' /tmp/craps-symbols
             fi
           done
       - name: Run Roll interposition tests
