@@ -6,19 +6,14 @@ use dice_rs::{
 use libc::c_void;
 use std::{mem, ptr};
 
-use crate::{
-    record::{ReplayRecord, ToRecordEnum},
-    RuntimeMode::Replay,
-    RUNTIME_MODE,
-};
+use crate::record::{ReplayRecord, ToRecordEnum};
 
 use super::replayer::*;
 
 macro_rules! subscribe {
     ($chain:expr, |$e:ident: Option<&mut $t:ty>, $m:ident| $body:block) => {
-        dice_rs::subscribe!(
-            $chain, slot CRAPS_REPLAY,
-            (*RUNTIME_MODE == Replay),
+        crate::subscribe_mode!(
+            $chain, CRAPS_REPLAY, Replay,
             |$e: Option<&mut $t>, $m| $body
         );
     };
@@ -26,9 +21,8 @@ macro_rules! subscribe {
 
 macro_rules! subscribe_init {
     ($chain:expr, |$e:ident: Option<&mut $t:ty>, $m:ident| $body:block) => {
-        dice_rs::subscribe!(
-            $chain, slot CRAPS_REPLAY_INIT,
-            (*RUNTIME_MODE == Replay),
+        crate::subscribe_mode!(
+            $chain, CRAPS_REPLAY_INIT, Replay,
             |$e: Option<&mut $t>, $m| $body
         );
     };

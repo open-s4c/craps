@@ -6,8 +6,10 @@
 
 Use `DICE_RS_BINDING=static ./build.sh` for direct linked handlers or
 `DICE_RS_BINDING=dynamic ./build.sh` (default) for constructor-based registration.
-Both modes include record and replay in the same binary; runtime selection is
-unchanged. Static handlers check the mode per invocation.
+Both modes include record and replay in the same binary. Craps's private
+`subscribe_mode!` macro checks `RUNTIME_MODE` in the callback body, in
+both binding modes. In dynamic mode, both sets of handlers are registered;
+inactive handlers return `DiceResult::Ok` without executing their bodies.
 
 Embedders must include both configurations and declare their ordering. For
 example, a Slice slot that must follow ordinary Craps handlers and precede its

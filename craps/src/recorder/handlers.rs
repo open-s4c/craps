@@ -5,16 +5,10 @@ use dice_rs::{
 
 use super::recorder::*;
 
-use crate::{
-    RuntimeMode::Record,
-    RUNTIME_MODE,
-};
-
 macro_rules! subscribe {
     ($chain:expr, |$e:ident: Option<&mut $t:ty>, $m:ident| $body:block) => {
-        dice_rs::subscribe!(
-            $chain, slot CRAPS_RECORD,
-            (*RUNTIME_MODE == Record),
+        crate::subscribe_mode!(
+            $chain, CRAPS_RECORD, Record,
             |$e: Option<&mut $t>, $m| $body
         );
     };
@@ -22,9 +16,8 @@ macro_rules! subscribe {
 
 macro_rules! subscribe_init {
     ($chain:expr, |$e:ident: Option<&mut $t:ty>, $m:ident| $body:block) => {
-        dice_rs::subscribe!(
-            $chain, slot CRAPS_RECORD_INIT,
-            (*RUNTIME_MODE == Record),
+        crate::subscribe_mode!(
+            $chain, CRAPS_RECORD_INIT, Record,
             |$e: Option<&mut $t>, $m| $body
         );
     };
