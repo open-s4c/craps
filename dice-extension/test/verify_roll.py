@@ -25,30 +25,35 @@ IDS = re.compile(r"^\s*#\s*define\s+EVENT_[A-Z0-9_]+\b", re.MULTILINE)
 EVENT = re.compile(r"\bEVENT_[A-Z0-9_]+\b")
 COMMENTS = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
 
-def verify_module(source: pathlib.Path) -> tuple[list[str], set[str] | None]:
-    """Return publication diagnostics and the module's declared event names."""
+def verify_module(
+    source: pathlib.Path, errors: list[str], events: set[str]
+) -> bool:
+    """Accumulate diagnostics and events; return whether a manifest exists."""
     name = source.stem
     manifest = CONFIG / f"{name}.dice"
     if not manifest.exists():
-        return [f"{name}: missing Roll module description"], None
+        errors.append(f"{name}: missing Roll module description")
+        return False
 
     actual = {
-        (f"CHAIN_{chain}", event)
-        for chain, event in PUBLISH.findall(COMMENTS.sub("", source.read_text()))
+        (f"CHAIN_{match[1]}", match[2])
+        for match in PUBLISH.finditer(COMMENTS.sub("", source.read_text()))
     }
     expected = {
-        (chain, event)
-        for chain, symbols in ROUTES.findall(manifest.read_text())
-        for event in EVENT.findall(symbols)
+        (route[1], event[0])
+        for route in ROUTES.finditer(manifest.read_text())
+        for event in EVENT.finditer(route[2])
     }
-    diagnostics = [
+    errors.extend(
         f"{name}: {chain}/{event} published by C, not declared"
-        for chain, event in sorted(actual - expected)
-    ] + [
+        for chain, event in sorted(route for route in actual if route not in expected)
+    )
+    errors.extend(
         f"{name}: {chain}/{event} declared but not published"
-        for chain, event in sorted(expected - actual)
-    ]
-    return diagnostics, {event for _, event in expected}
+        for chain, event in sorted(route for route in expected if route not in actual)
+    )
+    events.update(event for _, event in expected)
+    return True
 
 
 sources = sorted(SOURCE.glob("*.c"))
@@ -57,12 +62,8 @@ errors = [
     for path in sorted((EXTENSION / "include" / "dice" / "events").glob("*.h"))
     if IDS.search(path.read_text())
 ]
-
-checks = [verify_module(source) for source in sources]
-errors.extend(error for diagnostics, _ in checks for error in diagnostics)
-module_events = [events for _, events in checks if events is not None]
-events = set().union(*module_events)
-module_count = len(module_events)
+events: set[str] = set()
+module_count = sum(verify_module(source, errors, events) for source in sources)
 
 top = (CONFIG / "craps.dice").read_text()
 if "ids.dice" in top or re.search(r"\(\s*EVENT_[A-Z0-9_]+\s+\d+\s*\)", top):
@@ -77,7 +78,7 @@ if len(events) < 200:
     errors.append(f"Expected >=200 independently described events, got {len(events)}")
 
 if errors:
-    print(*errors, sep="\n", file=sys.stderr)
+    sys.stderr.writelines(f"{error}\n" for error in errors)
     sys.exit(1)
 print(f"Verified {module_count} Roll modules, {len(events)} event names, "
       "all C publications, and zero event macros in extension headers")
