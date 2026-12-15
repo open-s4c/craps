@@ -1,0 +1,3 @@
+; Full standalone runtime, including Rust subscribers.
+(include "craps.dice")
+(include "craps-rust.dice")

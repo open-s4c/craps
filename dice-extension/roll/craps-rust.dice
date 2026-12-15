@@ -1,0 +1,96 @@
+; Exact Rust routes. Callbacks remain enabled so the same configuration
+; supports both DICE_RS_BINDING=static and =dynamic.
+; Embedders may put their slots between the ordinary and init slots.
+(module craps
+  (slot record
+    (after (dice self))
+    (subscribes
+      (CHAIN_CAPTURE_EVENT EVENT_SELF_FINI)
+      (CHAIN_CAPTURE_AFTER
+        EVENT_CLOCK_GETTIME
+        EVENT_EPOLL_WAIT
+        EVENT_FEOF
+        EVENT_FERROR
+        EVENT_FGETC
+        EVENT_FGETPOS
+        EVENT_FGETS
+        EVENT_FPUTC
+        EVENT_FPUTS
+        EVENT_FREAD
+        EVENT_FSEEK
+        EVENT_FSETPOS
+        EVENT_FTELL
+        EVENT_FWRITE
+        EVENT_GETRANDOM
+        EVENT_GETTIMEOFDAY
+        EVENT_POLL
+        EVENT_PPOLL
+        EVENT_READ
+        EVENT_READV
+        EVENT_RECV
+        EVENT_RECVFROM
+        EVENT_RECVMSG
+        EVENT_SEND
+        EVENT_SENDMSG
+        EVENT_SENDTO
+        EVENT_SYSCALL
+        EVENT_TIME
+        EVENT_WRITE
+        EVENT_WRITEV)))
+  (slot replay
+    (after (dice self))
+    (subscribes
+      (CHAIN_CAPTURE_EVENT EVENT_SELF_FINI)
+      (CHAIN_CAPTURE_BEFORE
+        EVENT_EPOLL_WAIT
+        EVENT_GETRANDOM
+        EVENT_POLL
+        EVENT_PPOLL
+        EVENT_READ
+        EVENT_READV
+        EVENT_RECV
+        EVENT_RECVFROM
+        EVENT_RECVMSG
+        EVENT_SEND
+        EVENT_SENDMSG
+        EVENT_SENDTO
+        EVENT_TIME
+        EVENT_WRITE
+        EVENT_WRITEV)
+      (CHAIN_CAPTURE_AFTER
+        EVENT_CLOCK_GETTIME
+        EVENT_EPOLL_WAIT
+        EVENT_FEOF
+        EVENT_FERROR
+        EVENT_FGETC
+        EVENT_FGETPOS
+        EVENT_FGETS
+        EVENT_FPUTC
+        EVENT_FPUTS
+        EVENT_FREAD
+        EVENT_FSEEK
+        EVENT_FSETPOS
+        EVENT_FTELL
+        EVENT_FWRITE
+        EVENT_GETRANDOM
+        EVENT_GETTIMEOFDAY
+        EVENT_POLL
+        EVENT_PPOLL
+        EVENT_READ
+        EVENT_READV
+        EVENT_RECV
+        EVENT_RECVFROM
+        EVENT_RECVMSG
+        EVENT_SEND
+        EVENT_SENDMSG
+        EVENT_SENDTO
+        EVENT_SYSCALL
+        EVENT_TIME
+        EVENT_WRITE
+        EVENT_WRITEV)))
+  (slot record-init
+    (after (dice self))
+    (subscribes (CHAIN_CAPTURE_EVENT EVENT_SELF_INIT)))
+  (slot replay-init
+    (after (dice self))
+    (subscribes (CHAIN_CAPTURE_EVENT EVENT_SELF_INIT))))
